@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人API Host测试</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #4F96FF; }
+    .config { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 20px 0; }
+    button { background: #28a745; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px; }
+    button:hover { background: #218838; }
+    .result { margin: 20px 0; padding: 15px; border-radius: 8px; font-family: Monaco, monospace; font-size: 12px; white-space: pre-wrap; max-height: 500px; overflow-y: auto; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    .code { background: #2d3748; color: #e2e8f0; padding: 15px; border-radius: 6px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 个人API Host连通性测试</h1>
+    
+    <div class="config">
+      <h3>📋 您的API配置信息</h3>
+      <p><strong>API Host:</strong> n83yfqyc86.re.qweatherapi.com</p>
+      <p><strong>开发者ID:</strong> Q978F53EE7</p>
+      <p><strong>API Key:</strong> b70615025fe4493aab6a837f1c4c86d5</p>
+      
+      <div class="code">
+# 您的专用curl命令格式:
+curl -X GET --compressed \
+-H 'Authorization: Bearer b70615025fe4493aab6a837f1c4c86d5' \
+'https://n83yfqyc86.re.qweatherapi.com/v7/weather/now?location=101010100'
+      </div>
+    </div>
+
+    <button onclick="testPersonalHost()">🚀 测试专用API Host</button>
+    <button onclick="testCitySearch()">🌍 测试城市搜索</button>
+    <button onclick="testAllEndpoints()">📊 测试所有端点</button>
+    
+    <div id="testResult" class="result" style="display: none;"></div>
+  </div>
+
+  <script>
+    const API_CONFIG = {
+      host: 'n83yfqyc86.re.qweatherapi.com',
+      token: 'b70615025fe4493aab6a837f1c4c86d5',
+      developerId: 'Q978F53EE7'
+    };
+
+    // 测试专用API Host
+    async function testPersonalHost() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 测试您的专用API Host...';
+
+      try {
+        const url = `https://${API_CONFIG.host}/v7/weather/now?location=101010100`;
+        
+        console.log('测试URL:', url);
+        
+        const startTime = Date.now();
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${API_CONFIG.token}`,
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip, deflate',
+            'User-Agent': 'WeatherApp-PersonalHost/1.0'
+          }
+        });
+        const duration = Date.now() - startTime;
+
+        console.log(`响应状态: ${response.status}, 用时: ${duration}ms`);
+        console.log('响应头:', Object.fromEntries(response.headers.entries()));
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('响应数据:', data);
+
+        if (data.code === '200') {
+          result.className = 'result success';
+          result.textContent = `🎉 专用API Host测试成功！
+
+配置信息:
+- API Host: ${API_CONFIG.host}
+- 开发者ID: ${API_CONFIG.developerId}  
+- 响应时间: ${duration}ms
+- HTTP状态: ${response.status}
+- API状态码: ${data.code}
+
+北京实时天气数据:
+- 温度: ${data.now.temp}°C
+- 体感温度: ${data.now.feelsLike}°C
+- 天气: ${data.now.text}
+- 湿度: ${data.now.humidity}%
+- 风向: ${data.now.windDir}
+- 风速: ${data.now.windSpeed} km/h
+- 气压: ${data.now.pressure} hPa
+- 能见度: ${data.now.vis} km
+
+数据时间:
+- 观测时间: ${data.now.obsTime}
+- 更新时间: ${data.updateTime}
+
+✅ 结论: 您的专用API Host工作正常！无需CORS代理！`;
+
+        } else {
+          result.className = 'result error';
+          result.textContent = `❌ API返回错误码: ${data.code}
+
+可能的错误原因:
+- 401: API Key无效
+- 402: 调用次数超限或余额不足
+- 403: 访问被禁止
+- 404: 请求的数据不存在
+
+完整响应:
+${JSON.stringify(data, null, 2)}`;
+        }
+
+      } catch (error) {
+        console.error('专用host测试失败:', error);
+        
+        result.className = 'result error';
+        result.textContent = `❌ 专用API Host测试失败
+
+错误: ${error.message}
+测试URL: https://${API_CONFIG.host}/v7/weather/now?location=101010100
+
+可能的原因:
+1. 网络连接问题
+2. API Host配置错误
+3. 认证token无效
+4. 服务器暂时不可用
+
+建议:
+1. 检查网络连接
+2. 验证API Host是否正确
+3. 确认token是否有效`;
+      }
+    }
+
+    // 测试城市搜索
+    async function testCitySearch() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 测试城市搜索功能...';
+
+      try {
+        const url = `https://${API_CONFIG.host}/geo/v2/city/lookup?location=beij`;
+        
+        const response = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${API_CONFIG.token}`,
+            'Accept': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        if (data.code === '200' && data.location) {
+          result.className = 'result success';
+          result.textContent = `✅ 城市搜索测试成功！
+
+搜索关键词: "beij"
+找到 ${data.location.length} 个结果:
+
+${data.location.map(city => 
+`- ${city.name} (${city.id})
+  位置: ${city.adm1} ${city.adm2}
+  坐标: ${city.lat}, ${city.lon}
+  等级: ${city.rank}`).join('\n\n')}`;
+
+        } else {
+          result.className = 'result error';
+          result.textContent = `❌ 城市搜索失败: ${data.code}`;
+        }
+
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 城市搜索测试失败: ${error.message}`;
+      }
+    }
+
+    // 测试所有端点
+    async function testAllEndpoints() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 测试所有API端点...';
+
+      const endpoints = [
+        { name: '城市搜索', url: `/geo/v2/city/lookup?location=beij` },
+        { name: '实时天气', url: `/v7/weather/now?location=101010100` },
+        { name: '3天预报', url: `/v7/weather/3d?location=101010100` },
+        { name: '7天预报', url: `/v7/weather/7d?location=101010100` },
+        { name: '空气质量', url: `/v7/air/now?location=101010100` }
+      ];
+
+      const results = [];
+      let successCount = 0;
+      const startTime = Date.now();
+
+      for (const endpoint of endpoints) {
+        try {
+          const response = await fetch(`https://${API_CONFIG.host}${endpoint.url}`, {
+            headers: {
+              'Authorization': `Bearer ${API_CONFIG.token}`,
+              'Accept': 'application/json'
+            }
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.code === '200') {
+              results.push(`✅ ${endpoint.name}: 成功`);
+              successCount++;
+            } else {
+              results.push(`❌ ${endpoint.name}: API错误 ${data.code}`);
+            }
+          } else {
+            results.push(`❌ ${endpoint.name}: HTTP ${response.status}`);
+          }
+        } catch (error) {
+          results.push(`❌ ${endpoint.name}: ${error.message}`);
+        }
+      }
+
+      const totalTime = Date.now() - startTime;
+
+      result.className = successCount > 0 ? 'result success' : 'result error';
+      result.textContent = `📊 所有端点测试完成
+
+API Host: ${API_CONFIG.host}
+总用时: ${totalTime}ms
+成功率: ${successCount}/${endpoints.length} (${Math.round(successCount/endpoints.length*100)}%)
+
+详细结果:
+${results.join('\n')}
+
+${successCount === endpoints.length ? 
+  '🎉 恭喜！所有API端点都工作正常！' : 
+  '⚠️ 部分端点存在问题，建议检查具体错误'}`;
+    }
+
+    // 页面加载完成
+    window.addEventListener('load', () => {
+      console.log('个人API Host配置:', API_CONFIG);
+    });
+  </script>
+</body>
+</html>

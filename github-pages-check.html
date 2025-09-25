@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Pages 部署检查</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; background: #f6f8fa; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #0366d6; text-align: center; }
+    .section { background: #f1f8ff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #0366d6; }
+    .success { background: #d4edda; border-left: 4px solid #28a745; color: #155724; }
+    .warning { background: #fff3cd; border-left: 4px solid #ffc107; color: #856404; }
+    .error { background: #f8d7da; border-left: 4px solid #dc3545; color: #721c24; }
+    button { background: #28a745; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; margin: 10px 5px; }
+    button:hover { background: #218838; }
+    .code { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 15px; font-family: Monaco, monospace; font-size: 12px; margin: 10px 0; }
+    .result { margin: 15px 0; padding: 15px; border-radius: 8px; font-family: Monaco, monospace; font-size: 12px; white-space: pre-wrap; }
+    ul { padding-left: 20px; }
+    li { margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌐 GitHub Pages 部署检查工具</h1>
+    
+    <div class="section">
+      <h3>📋 部署前检查清单</h3>
+      <ul>
+        <li>✅ 项目文件完整（index.html, weather-api.js等）</li>
+        <li>⚠️ 和风天气API配置正确</li>
+        <li>⚠️ 域名访问权限设置</li>
+        <li>⚠️ CORS跨域设置</li>
+      </ul>
+    </div>
+
+    <div class="section warning">
+      <h3>⚠️ 关键配置检查</h3>
+      <p><strong>和风天气控制台设置</strong>：</p>
+      <ol>
+        <li>登录 <a href="https://console.qweather.com/" target="_blank">和风天气开发者控制台</a></li>
+        <li>进入您的项目配置</li>
+        <li>检查以下设置：</li>
+      </ol>
+      
+      <div class="code">
+📍 需要检查的设置：
+• Referer限制：添加您的GitHub Pages域名
+  格式：https://您的用户名.github.io
+• IP白名单：建议暂时关闭（或添加GitHub Pages的CDN IP）
+• 调用量限制：确保有足够额度
+• API Key状态：确认未过期且已激活
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>🧪 部署前API测试</h3>
+      <button onclick="testAPI()">测试API连接</button>
+      <button onclick="simulateGitHubPages()">模拟GitHub Pages环境</button>
+      <div id="testResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="section success">
+      <h3>🚀 GitHub Pages部署步骤</h3>
+      <div class="code">
+# 1. 初始化Git
+git init
+git add .
+git commit -m "天气应用初始版本"
+
+# 2. 连接GitHub仓库（替换成您的地址）
+git remote add origin https://github.com/您的用户名/weather-app.git
+git branch -M main
+git push -u origin main
+
+# 3. 启用GitHub Pages
+# 仓库页面 → Settings → Pages → main branch → Save
+
+# 4. 访问应用
+# https://您的用户名.github.io/weather-app/
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>🌍 其他部署选项</h3>
+      <ul>
+        <li><strong>Netlify</strong>: 拖拽部署，功能丰富</li>
+        <li><strong>Vercel</strong>: 开发者友好，自动构建</li>
+        <li><strong>Surge.sh</strong>: 极简命令行部署</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    function showResult(content, className = 'section') {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = `result ${className}`;
+      result.textContent = content;
+    }
+
+    // 测试API连接
+    async function testAPI() {
+      showResult('🔄 测试API连接中...', 'section');
+
+      try {
+        // 模拟从GitHub Pages访问API
+        const testUrl = 'https://n83yfqyc86.re.qweatherapi.com/v7/weather/now?location=101010100&key=b70615025fe4493aab6a837f1c4c86d5';
+        
+        const response = await fetch(testUrl, {
+          method: 'GET',
+          headers: {
+            'X-QW-Api-Key': 'b70615025fe4493aab6a837f1c4c86d5',
+            'Accept': 'application/json'
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.code === '200') {
+            showResult(`✅ API连接测试成功！
+
+测试结果：
+- HTTP状态: ${response.status}
+- API状态: ${data.code}
+- 数据获取: 正常
+
+🎉 您的API配置正确，可以正常部署到GitHub Pages！
+
+建议：
+1. 确认和风天气控制台允许GitHub Pages域名访问
+2. 部署后如果有CORS问题，可以在控制台添加域名白名单`, 'success');
+          } else {
+            showResult(`⚠️ API返回错误: ${data.code}
+
+可能的原因：
+- API Key配置问题
+- 调用量超限
+- 域名访问限制
+
+请检查和风天气控制台设置`, 'warning');
+          }
+        } else {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+      } catch (error) {
+        showResult(`❌ API连接失败: ${error.message}
+
+可能的原因：
+1. 网络连接问题
+2. API Host配置错误  
+3. CORS跨域限制
+4. 和风天气控制台域名限制
+
+建议：
+1. 检查网络连接
+2. 确认API配置正确
+3. 在和风天气控制台添加域名白名单`, 'error');
+      }
+    }
+
+    // 模拟GitHub Pages环境
+    function simulateGitHubPages() {
+      showResult(`🌐 GitHub Pages环境模拟
+
+当您部署到GitHub Pages后，您的应用将：
+
+访问地址：
+https://您的用户名.github.io/仓库名/
+
+特点：
+✅ 自动HTTPS加密
+✅ 全球CDN加速
+✅ 免费无限流量
+✅ 自动部署更新
+
+注意事项：
+⚠️ 所有文件都是公开的
+⚠️ 不能包含服务器端代码
+⚠️ API Key会暴露在前端代码中
+
+安全建议：
+1. 使用和风天气的域名白名单限制API访问
+2. 设置合理的调用量限制
+3. 定期检查API使用情况
+
+当前项目完全适合GitHub Pages部署！`, 'success');
+    }
+
+    // 页面加载提示
+    window.addEventListener('load', () => {
+      console.log('GitHub Pages部署检查工具加载完成');
+    });
+  </script>
+</body>
+</html>

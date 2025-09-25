@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中国天气查询 - 专业天气预报</title>
+  <meta name="description" content="支持中国省会以上城市的专业天气查询，提供实时天气、7天预报、空气质量等全面信息">
+  <meta name="keywords" content="天气预报,中国天气,城市天气,空气质量,天气查询">
+  
+  <!-- 图标和主题 -->
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgdmlld0JveD0iMCAwIDE4MCAxODAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiBmaWxsPSIjNEY5NkZGIi8+CjxwYXRoIGQ9Ik05MCA0NWMtMjQuODUgMC00NSAyMC4xNS00NSA0NXMxNiYpeyW03NXVYqb2sJUbW0iLz4KPC9zdmc+">
+  <meta name="theme-color" content="#4F96FF">
+  
+  <!-- CSS样式 -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- 预加载重要资源 -->
+  <link rel="preload" href="cities.js" as="script">
+  <link rel="preload" href="weather-api.js" as="script">
+</head>
+<body>
+  <!-- 页面加载器 -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <p>正在加载天气数据...</p>
+    </div>
+  </div>
+
+  <!-- 主容器 -->
+  <div class="container">
+    <!-- 头部 -->
+    <header class="header">
+      <div class="header-content">
+        <h1 class="app-title">
+          <span class="weather-icon">🌤️</span>
+          中国天气查询
+        </h1>
+        <p class="app-subtitle">专业的天气预报服务</p>
+      </div>
+    </header>
+
+    <!-- 搜索区域 -->
+    <section class="search-section">
+      <div class="search-container">
+        <div class="search-input-wrapper">
+          <input 
+            type="text" 
+            id="city-search" 
+            placeholder="搜索城市名称 (如：北京、上海、广州...)" 
+            class="search-input"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button class="search-button" id="search-btn" title="搜索天气">
+            <span class="search-icon">🔍</span>
+          </button>
+        </div>
+        
+        <!-- 搜索建议 -->
+        <div class="search-suggestions" id="search-suggestions"></div>
+        
+        <!-- 热门城市 -->
+        <div class="popular-cities">
+          <h3>热门城市</h3>
+          <div class="city-tags" id="popular-cities">
+            <button class="city-tag" data-city="北京">北京</button>
+            <button class="city-tag" data-city="上海">上海</button>
+            <button class="city-tag" data-city="广州">广州</button>
+            <button class="city-tag" data-city="深圳">深圳</button>
+            <button class="city-tag" data-city="杭州">杭州</button>
+            <button class="city-tag" data-city="成都">成都</button>
+            <button class="city-tag" data-city="武汉">武汉</button>
+            <button class="city-tag" data-city="西安">西安</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 天气信息主体 -->
+    <main class="weather-main" id="weather-main" style="display: none;">
+      <!-- 当前天气卡片 -->
+      <section class="current-weather-card">
+        <div class="current-header">
+          <div class="city-info">
+            <h2 class="current-city" id="current-city">选择城市</h2>
+            <p class="current-time" id="current-time"></p>
+          </div>
+          <button class="refresh-btn" id="refresh-btn" title="刷新数据">
+            <span class="refresh-icon">🔄</span>
+          </button>
+        </div>
+        
+        <div class="current-weather-content">
+          <div class="temperature-section">
+            <div class="main-temp">
+              <span class="temp-value" id="current-temp">--</span>
+              <span class="temp-unit">°C</span>
+            </div>
+            <div class="temp-details">
+              <span class="feels-like">体感温度 <span id="feels-like">--</span>°C</span>
+              <span class="weather-desc" id="weather-desc">--</span>
+            </div>
+          </div>
+          
+          <div class="weather-icon-section">
+            <div class="weather-icon-large" id="weather-icon">🌤️</div>
+          </div>
+        </div>
+        
+        <!-- 详细信息 -->
+        <div class="weather-details">
+          <div class="detail-item">
+            <span class="detail-label">湿度</span>
+            <span class="detail-value" id="humidity">--%</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">风速</span>
+            <span class="detail-value" id="wind-speed">-- km/h</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">气压</span>
+            <span class="detail-value" id="pressure">-- hPa</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">能见度</span>
+            <span class="detail-value" id="visibility">-- km</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 空气质量卡片 -->
+      <section class="air-quality-card" id="air-quality-card" style="display: none;">
+        <h3 class="card-title">空气质量</h3>
+        <div class="air-quality-content">
+          <div class="aqi-main">
+            <div class="aqi-value" id="aqi-value">--</div>
+            <div class="aqi-level" id="aqi-level">--</div>
+          </div>
+          <div class="aqi-details">
+            <div class="aqi-item">
+              <span class="aqi-label">PM2.5</span>
+              <span class="aqi-data" id="pm25">--</span>
+            </div>
+            <div class="aqi-item">
+              <span class="aqi-label">PM10</span>
+              <span class="aqi-data" id="pm10">--</span>
+            </div>
+            <div class="aqi-item">
+              <span class="aqi-label">O₃</span>
+              <span class="aqi-data" id="o3">--</span>
+            </div>
+            <div class="aqi-item">
+              <span class="aqi-label">NO₂</span>
+              <span class="aqi-data" id="no2">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 未来天气预报 -->
+      <section class="forecast-card">
+        <h3 class="card-title">7天天气预报</h3>
+        <div class="forecast-container" id="forecast-container">
+          <!-- 动态生成预报项目 -->
+        </div>
+      </section>
+    </main>
+
+    <!-- 错误提示 -->
+    <div class="error-message" id="error-message" style="display: none;">
+      <div class="error-content">
+        <span class="error-icon">⚠️</span>
+        <div class="error-text">
+          <h4>出错了</h4>
+          <p id="error-text">请稍后重试</p>
+        </div>
+        <button class="error-close" id="error-close">×</button>
+      </div>
+    </div>
+
+    <!-- 配置提示 -->
+    <div class="config-notice" id="config-notice" style="display: none;">
+      <div class="notice-content">
+        <h4>🔧 API配置提醒</h4>
+        <p>API密钥已预配置，可直接使用！</p>
+        <p>如需更换API密钥:</p>
+        <ol>
+          <li>访问 <a href="https://dev.qweather.com" target="_blank">和风天气开发平台</a> 注册账号</li>
+          <li>创建应用获取API Key</li>
+          <li>在浏览器控制台执行: <code>weatherAPI.qweatherConfig.key = '你的API密钥'</code></li>
+        </ol>
+        <button class="notice-close" onclick="document.getElementById('config-notice').style.display='none'">
+          知道了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页面底部 -->
+  <footer class="footer">
+    <div class="footer-content">
+      <p>&copy; 2024 中国天气查询 | 数据来源: <a href="https://dev.qweather.com" target="_blank">和风天气API</a></p>
+      <div class="footer-links">
+        <span class="cache-info" id="cache-info">缓存: 0 项</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JavaScript文件 -->
+  <script src="cities.js"></script>
+  <script src="weather-api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

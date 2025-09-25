@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>连通性测试 - 和风天气API</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; }
+    h1 { color: #4F96FF; }
+    button { background: #28a745; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px; }
+    button:hover { background: #218838; }
+    .result { margin: 20px 0; padding: 15px; border-radius: 8px; text-align: left; font-family: Monaco, monospace; font-size: 14px; white-space: pre-wrap; max-height: 400px; overflow-y: auto; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .loading { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    .step { background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 15px 0; text-align: left; }
+    .step h3 { margin-top: 0; color: #1976d2; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧪 API连通性快速测试</h1>
+    
+    <div class="step">
+      <h3>🔍 测试说明</h3>
+      <p>这个工具会测试和风天气API的连通性，验证是否能够正常获取天气数据。</p>
+      <ul>
+        <li>测试城市: 北京 (101010100)</li>
+        <li>API Key: b70615025fe4493aab6a837f1c4c86d5</li>
+        <li>使用CORS代理模式</li>
+      </ul>
+    </div>
+    
+    <button onclick="testConnectivity()">🚀 开始连通性测试</button>
+    <button onclick="testAllApis()">📊 测试所有API</button>
+    
+    <div id="testResult" class="result" style="display: none;"></div>
+  </div>
+
+  <script src="weather-api.js"></script>
+  
+  <script>
+    // 快速连通性测试
+    async function testConnectivity() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '🔄 正在测试API连通性...\n\n步骤1: 检查API配置\n步骤2: 发送测试请求\n步骤3: 验证响应数据';
+
+      try {
+        console.log('开始连通性测试...');
+        console.log('API配置:', weatherAPI.qweatherConfig);
+
+        // 确保使用代理模式
+        weatherAPI.toggleProxy(true);
+        weatherAPI.toggleHeaderAuth(true);
+
+        result.textContent += '\n\n✅ API配置检查完成';
+        result.textContent += '\n📡 正在发送实时天气请求...';
+
+        const startTime = Date.now();
+        const weather = await weatherAPI.getCurrentWeather('101010100'); // 北京
+        const duration = Date.now() - startTime;
+
+        result.className = 'result success';
+        result.textContent = `✅ API连通性测试成功！
+
+测试详情:
+- 测试时间: ${new Date().toLocaleString()}
+- 响应时间: ${duration}ms
+- 城市: 北京
+- API版本: v7
+
+实时天气数据:
+- 温度: ${weather.temp}°C
+- 体感温度: ${weather.feelsLike}°C
+- 天气: ${weather.text}
+- 风向: ${weather.windDir}
+- 风速: ${weather.windSpeed} km/h
+- 湿度: ${weather.humidity}%
+- 气压: ${weather.pressure} hPa
+- 能见度: ${weather.vis} km
+
+数据更新时间: ${weather.obsTime}
+API更新时间: ${weather.updateTime}
+
+✅ 连通性正常，可以正常使用天气查询功能！`;
+
+        console.log('连通性测试成功:', weather);
+
+      } catch (error) {
+        console.error('连通性测试失败:', error);
+        
+        result.className = 'result error';
+        result.textContent = `❌ API连通性测试失败
+
+错误详情:
+- 错误类型: ${error.name || 'Unknown'}
+- 错误信息: ${error.message}
+- 发生时间: ${new Date().toLocaleString()}
+
+可能的原因:
+1. 网络连接问题
+2. API密钥无效
+3. CORS代理服务异常
+4. 和风天气服务器问题
+
+建议解决方案:
+1. 检查网络连接
+2. 验证API密钥是否正确
+3. 尝试刷新页面重新测试
+4. 查看浏览器控制台获取更多信息
+
+当前配置:
+- 代理模式: ${weatherAPI.qweatherConfig.useProxy ? '启用' : '禁用'}
+- 头部认证: ${weatherAPI.qweatherConfig.useHeaderAuth ? '启用' : '禁用'}
+- API密钥: ${weatherAPI.qweatherConfig.key.substring(0, 8)}...`;
+      }
+    }
+
+    // 测试所有API端点
+    async function testAllApis() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '🔄 正在测试所有API端点...\n';
+
+      const tests = [
+        { name: '实时天气', func: () => weatherAPI.getCurrentWeather('101010100') },
+        { name: '3天预报', func: () => weatherAPI.getWeatherForecast('101010100', 3) },
+        { name: '7天预报', func: () => weatherAPI.getWeatherForecast('101010100', 7) },
+        { name: '空气质量', func: () => weatherAPI.getAirQuality('101010100') }
+      ];
+
+      const results = [];
+      let successCount = 0;
+      const totalStartTime = Date.now();
+
+      for (const test of tests) {
+        result.textContent += `\n🧪 测试${test.name}...`;
+        
+        try {
+          const startTime = Date.now();
+          const data = await test.func();
+          const duration = Date.now() - startTime;
+          
+          results.push(`✅ ${test.name}: 成功 (${duration}ms)`);
+          successCount++;
+          
+          result.textContent += ` ✅ 成功`;
+        } catch (error) {
+          results.push(`❌ ${test.name}: 失败 - ${error.message}`);
+          result.textContent += ` ❌ 失败`;
+        }
+      }
+
+      const totalDuration = Date.now() - totalStartTime;
+
+      if (successCount === tests.length) {
+        result.className = 'result success';
+        result.textContent = `🎉 所有API测试完成！
+
+测试概况:
+- 成功率: ${successCount}/${tests.length} (100%)
+- 总用时: ${totalDuration}ms
+- 测试时间: ${new Date().toLocaleString()}
+
+详细结果:
+${results.join('\n')}
+
+✅ 所有API端点工作正常！
+您现在可以正常使用完整的天气查询功能。`;
+      } else {
+        result.className = 'result error';
+        result.textContent = `⚠️ API测试完成（部分失败）
+
+测试概况:
+- 成功率: ${successCount}/${tests.length} (${Math.round(successCount/tests.length*100)}%)
+- 总用时: ${totalDuration}ms
+- 测试时间: ${new Date().toLocaleString()}
+
+详细结果:
+${results.join('\n')}
+
+建议:
+- 如果实时天气成功，基本功能可用
+- 检查失败的API端点具体错误信息
+- 验证API密钥的权限和配额`;
+      }
+
+      console.log('批量测试结果:', results);
+    }
+
+    // 页面加载时显示当前配置
+    window.addEventListener('load', () => {
+      console.log('页面加载完成');
+      console.log('当前API配置:', weatherAPI.qweatherConfig);
+      
+      // 自动启用最佳配置
+      weatherAPI.toggleProxy(true);
+      weatherAPI.toggleHeaderAuth(true);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CORS代理解决方案</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+    .solution { background: #f8f9fa; padding: 20px; margin: 15px 0; border-radius: 8px; border-left: 4px solid #4F96FF; }
+    .code { background: #2d3748; color: #e2e8f0; padding: 15px; border-radius: 6px; overflow-x: auto; margin: 10px 0; }
+    .success { background: #d4edda; color: #155724; padding: 15px; border-radius: 6px; margin: 10px 0; }
+    .warning { background: #fff3cd; color: #856404; padding: 15px; border-radius: 6px; margin: 10px 0; }
+    button { background: #4F96FF; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin: 5px; }
+    button:hover { background: #3A7BD5; }
+  </style>
+</head>
+<body>
+  <h1>🔧 CORS问题解决方案</h1>
+
+  <div class="warning">
+    <strong>问题诊断:</strong> 和风天气API不支持浏览器直接跨域访问，这是出现错误的主要原因。
+  </div>
+
+  <div class="solution">
+    <h3>🚀 解决方案1：使用CORS代理服务（推荐）</h3>
+    <p>使用公共CORS代理服务来转发API请求：</p>
+    
+    <h4>方法A：使用cors-anywhere代理</h4>
+    <div class="code">
+// 修改weather-api.js中的baseUrl
+this.qweatherConfig = {
+  baseUrl: 'https://cors-anywhere.herokuapp.com/https://devapi.qweather.com/v7',
+  key: 'b70615025fe4493aab6a837f1c4c86d5',
+  timeout: 10000
+};
+    </div>
+    
+    <h4>方法B：使用allorigins代理</h4>
+    <div class="code">
+// 使用allorigins.win代理
+const proxyUrl = 'https://api.allorigins.win/get?url=';
+const apiUrl = encodeURIComponent('https://devapi.qweather.com/v7/weather/now?location=101010100&key=b70615025fe4493aab6a837f1c4c86d5');
+const fullUrl = proxyUrl + apiUrl;
+    </div>
+
+    <button onclick="testCorsProxy()">测试CORS代理</button>
+    <div id="proxyResult" style="margin-top: 10px;"></div>
+  </div>
+
+  <div class="solution">
+    <h3>💻 解决方案2：本地开发服务器</h3>
+    <p>在本地启动一个支持CORS的开发服务器：</p>
+    
+    <h4>使用Node.js + Express</h4>
+    <div class="code">
+// server.js
+const express = require('express');
+const cors = require('cors');
+const { createProxyMiddleware } = require('http-proxy-middleware');
+
+const app = express();
+app.use(cors());
+app.use(express.static('.'));
+
+// 代理API请求
+app.use('/api', createProxyMiddleware({
+  target: 'https://devapi.qweather.com',
+  changeOrigin: true,
+  pathRewrite: { '^/api': '/v7' }
+}));
+
+app.listen(3000, () => console.log('Server running on port 3000'));
+    </div>
+
+    <div class="code">
+# 安装依赖并启动
+npm init -y
+npm install express cors http-proxy-middleware
+node server.js
+    </div>
+  </div>
+
+  <div class="solution">
+    <h3>🌐 解决方案3：使用浏览器扩展（仅开发）</h3>
+    <p>安装CORS浏览器扩展来临时禁用CORS检查：</p>
+    <ul>
+      <li><strong>Chrome:</strong> "CORS Unblock" 或 "Allow CORS"</li>
+      <li><strong>Firefox:</strong> "CORS Everywhere"</li>
+      <li><strong>Edge:</strong> "CORS Toggle"</li>
+    </ul>
+    <div class="warning">
+      <strong>注意:</strong> 这种方法仅适用于开发阶段，生产环境不可用。
+    </div>
+  </div>
+
+  <div class="solution">
+    <h3>🔄 解决方案4：修改API调用方式</h3>
+    <p>创建一个支持JSONP或使用其他方式的API调用：</p>
+    
+    <button onclick="applyQuickFix()">应用快速修复</button>
+    <div id="fixResult" style="margin-top: 10px;"></div>
+  </div>
+
+  <script>
+    // 测试CORS代理
+    async function testCorsProxy() {
+      const result = document.getElementById('proxyResult');
+      result.innerHTML = '<div style="color: #856404;">正在测试CORS代理...</div>';
+      
+      try {
+        // 测试allorigins代理
+        const proxyUrl = 'https://api.allorigins.win/get?url=';
+        const apiUrl = encodeURIComponent('https://devapi.qweather.com/v7/weather/now?location=101010100&key=b70615025fe4493aab6a837f1c4c86d5');
+        const response = await fetch(proxyUrl + apiUrl);
+        const data = await response.json();
+        
+        if (data.contents) {
+          const weatherData = JSON.parse(data.contents);
+          result.innerHTML = `<div class="success">✅ CORS代理测试成功！<br><br>返回数据:<br><pre>${JSON.stringify(weatherData, null, 2)}</pre></div>`;
+        } else {
+          throw new Error('代理返回数据格式异常');
+        }
+      } catch (error) {
+        result.innerHTML = `<div style="color: #721c24;">❌ CORS代理测试失败: ${error.message}</div>`;
+      }
+    }
+
+    // 应用快速修复
+    function applyQuickFix() {
+      const result = document.getElementById('fixResult');
+      
+      const fixedCode = `// 修复后的weather-api.js配置
+class WeatherAPI {
+  constructor() {
+    this.qweatherConfig = {
+      baseUrl: 'https://api.allorigins.win/get?url=' + encodeURIComponent('https://devapi.qweather.com/v7'),
+      key: 'b70615025fe4493aab6a837f1c4c86d5',
+      timeout: 10000,
+      useProxy: true
+    };
+    // 其他配置...
+  }
+
+  async _request(url, timeout = 10000) {
+    if (this.qweatherConfig.useProxy) {
+      const proxyUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(url);
+      const response = await fetch(proxyUrl);
+      const data = await response.json();
+      return JSON.parse(data.contents);
+    } else {
+      const response = await fetch(url);
+      return await response.json();
+    }
+  }
+}`;
+
+      result.innerHTML = `
+        <div class="success">
+          <strong>✅ 快速修复方案</strong><br>
+          复制以下代码替换weather-api.js中的相应部分：<br>
+          <div class="code">${fixedCode.replace(/\n/g, '<br>').replace(/ /g, '&nbsp;')}</div>
+          <button onclick="downloadFixedFile()">下载修复后的文件</button>
+        </div>
+      `;
+    }
+
+    // 下载修复后的文件
+    function downloadFixedFile() {
+      const fixedContent = \`// 天气API管理类 - CORS修复版本
+class WeatherAPI {
+  constructor() {
+    // 和风天气API配置（使用CORS代理）
+    this.qweatherConfig = {
+      baseUrl: 'https://devapi.qweather.com/v7',
+      key: 'b70615025fe4493aab6a837f1c4c86d5',
+      timeout: 10000,
+      useProxy: true,
+      proxyUrl: 'https://api.allorigins.win/get?url='
+    };
+    
+    // 缓存配置
+    this.cacheExpiry = 30 * 60 * 1000;
+    this.cache = new Map();
+    
+    // API状态
+    this.apiStatus = {
+      qweather: true,
+      openweather: true
+    };
+  }
+
+  async _request(url, timeout = 10000) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    
+    try {
+      let fetchUrl = url;
+      if (this.qweatherConfig.useProxy) {
+        fetchUrl = this.qweatherConfig.proxyUrl + encodeURIComponent(url);
+      }
+      
+      const response = await fetch(fetchUrl, {
+        signal: controller.signal,
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'WeatherApp/1.0'
+        }
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(\`HTTP \${response.status}: \${response.statusText}\`);
+      }
+      
+      const data = await response.json();
+      
+      // 如果使用代理，需要解析contents字段
+      if (this.qweatherConfig.useProxy && data.contents) {
+        return JSON.parse(data.contents);
+      }
+      
+      return data;
+    } catch (error) {
+      clearTimeout(timeoutId);
+      throw error;
+    }
+  }
+  
+  // ... 其他方法保持不变
+}\`;
+
+      const blob = new Blob([fixedContent], { type: 'text/javascript' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'weather-api-fixed.js';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>\`;
+
+      const blob = new Blob([fixedContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cors-proxy.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

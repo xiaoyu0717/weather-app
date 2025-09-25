@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API测试 - 中国天气查询</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #4F96FF; }
+    .test-section { margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; }
+    .result { margin: 10px 0; padding: 15px; border-radius: 6px; font-family: Monaco, Consolas, monospace; font-size: 14px; white-space: pre-wrap; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .loading { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    button { background: #4F96FF; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin: 5px; }
+    button:hover { background: #3A7BD5; }
+    .status { margin: 10px 0; padding: 10px; border-radius: 6px; }
+    .status.ok { background: #d4edda; color: #155724; }
+    .status.error { background: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧪 API连接测试</h1>
+    
+    <div class="status" id="apiStatus">
+      <strong>API配置状态:</strong> <span id="statusText">检查中...</span>
+    </div>
+
+    <div class="test-section">
+      <h3>🌤️ 实时天气测试</h3>
+      <p>测试获取北京实时天气数据</p>
+      <button onclick="testCurrentWeather()">测试实时天气</button>
+      <div id="currentResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>📅 天气预报测试</h3>
+      <p>测试获取北京7天天气预报</p>
+      <button onclick="testForecast()">测试天气预报</button>
+      <div id="forecastResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>🌫️ 空气质量测试</h3>
+      <p>测试获取北京空气质量数据</p>
+      <button onclick="testAirQuality()">测试空气质量</button>
+      <div id="airResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>🚀 综合测试</h3>
+      <p>测试所有API接口</p>
+      <button onclick="testAll()">运行全部测试</button>
+      <div id="allResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>📊 缓存测试</h3>
+      <p>测试缓存机制</p>
+      <button onclick="testCache()">测试缓存</button>
+      <button onclick="clearCache()">清除缓存</button>
+      <div id="cacheResult" class="result" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script src="cities.js"></script>
+  <script src="weather-api.js"></script>
+  
+  <script>
+    // 检查API配置状态
+    function checkApiStatus() {
+      const status = document.getElementById('apiStatus');
+      const statusText = document.getElementById('statusText');
+      
+      if (weatherAPI.qweatherConfig.key && weatherAPI.qweatherConfig.key !== 'YOUR_QWEATHER_API_KEY') {
+        status.className = 'status ok';
+        statusText.textContent = `✅ 已配置 (Key: ${weatherAPI.qweatherConfig.key.substring(0, 8)}...${weatherAPI.qweatherConfig.key.substring(-4)})`;
+      } else {
+        status.className = 'status error';
+        statusText.textContent = '❌ 未配置API密钥';
+      }
+    }
+
+    // 测试实时天气
+    async function testCurrentWeather() {
+      const result = document.getElementById('currentResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '正在获取实时天气数据...';
+      
+      try {
+        const weather = await weatherAPI.getCurrentWeather('101010100'); // 北京
+        result.className = 'result success';
+        result.textContent = `✅ 实时天气测试成功！\n\n${JSON.stringify(weather, null, 2)}`;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 实时天气测试失败！\n\n错误信息: ${error.message}`;
+      }
+    }
+
+    // 测试天气预报
+    async function testForecast() {
+      const result = document.getElementById('forecastResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '正在获取天气预报数据...';
+      
+      try {
+        const forecast = await weatherAPI.getWeatherForecast('101010100', 7); // 北京7天预报
+        result.className = 'result success';
+        result.textContent = `✅ 天气预报测试成功！\n\n获取到 ${forecast.length} 天预报数据:\n${JSON.stringify(forecast.slice(0, 2), null, 2)}`;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 天气预报测试失败！\n\n错误信息: ${error.message}`;
+      }
+    }
+
+    // 测试空气质量
+    async function testAirQuality() {
+      const result = document.getElementById('airResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '正在获取空气质量数据...';
+      
+      try {
+        const air = await weatherAPI.getAirQuality('101010100'); // 北京
+        result.className = 'result success';
+        result.textContent = `✅ 空气质量测试成功！\n\n${JSON.stringify(air, null, 2)}`;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 空气质量测试失败！\n\n错误信息: ${error.message}`;
+      }
+    }
+
+    // 综合测试
+    async function testAll() {
+      const result = document.getElementById('allResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '正在进行综合测试...';
+      
+      try {
+        const startTime = Date.now();
+        const data = await weatherAPI.getCompleteWeatherData('101010100'); // 北京
+        const endTime = Date.now();
+        const duration = endTime - startTime;
+        
+        result.className = 'result success';
+        result.textContent = `✅ 综合测试成功！\n\n测试用时: ${duration}ms\n\n数据概要:\n- 实时天气: ${data.current ? '✅' : '❌'}\n- 天气预报: ${data.forecast ? data.forecast.length + '天' : '❌'}\n- 空气质量: ${data.air ? '✅' : '❌'}\n\n${data.error ? '错误信息: ' + data.error : ''}`;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 综合测试失败！\n\n错误信息: ${error.message}`;
+      }
+    }
+
+    // 测试缓存
+    async function testCache() {
+      const result = document.getElementById('cacheResult');
+      result.style.display = 'block';
+      result.className = 'result loading';
+      result.textContent = '正在测试缓存机制...';
+      
+      try {
+        // 第一次调用
+        const start1 = Date.now();
+        await weatherAPI.getCurrentWeather('101010100');
+        const time1 = Date.now() - start1;
+        
+        // 第二次调用（应该使用缓存）
+        const start2 = Date.now();
+        await weatherAPI.getCurrentWeather('101010100');
+        const time2 = Date.now() - start2;
+        
+        const stats = weatherAPI.getCacheStats();
+        
+        result.className = 'result success';
+        result.textContent = `✅ 缓存测试成功！\n\n第一次调用: ${time1}ms\n第二次调用: ${time2}ms (缓存)\n\n缓存统计:\n${JSON.stringify(stats, null, 2)}`;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 缓存测试失败！\n\n错误信息: ${error.message}`;
+      }
+    }
+
+    // 清除缓存
+    function clearCache() {
+      weatherAPI.clearCache();
+      const result = document.getElementById('cacheResult');
+      result.style.display = 'block';
+      result.className = 'result success';
+      result.textContent = '✅ 缓存已清除！';
+    }
+
+    // 页面加载时检查API状态
+    window.addEventListener('load', checkApiStatus);
+  </script>
+</body>
+</html>

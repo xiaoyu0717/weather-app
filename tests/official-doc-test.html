@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>严格按官方文档测试</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #4F96FF; }
+    .section { margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #4F96FF; }
+    button { background: #28a745; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; margin: 5px; }
+    button:hover { background: #218838; }
+    .result { margin: 15px 0; padding: 15px; border-radius: 8px; font-family: Monaco, monospace; font-size: 12px; white-space: pre-wrap; max-height: 500px; overflow-y: auto; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    .code { background: #2d3748; color: #e2e8f0; padding: 15px; border-radius: 6px; margin: 10px 0; overflow-x: auto; }
+    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; margin: 5px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📋 严格按官方文档测试和风天气API</h1>
+    
+    <div class="section">
+      <h3>🔧 API配置</h3>
+      <label>API Host:</label>
+      <input type="text" id="apiHost" value="n83yfqyc86.re.qweatherapi.com" placeholder="your_api_host">
+      
+      <label>认证Token (Bearer):</label>
+      <input type="text" id="bearerToken" value="b70615025fe4493aab6a837f1c4c86d5" placeholder="your_token">
+      
+      <p><strong>文档格式</strong>:</p>
+      <div class="code">curl -X GET --compressed \
+-H 'Authorization: Bearer your_token' \
+'https://your_api_host/v7/weather/3d?location=101010100'</div>
+    </div>
+
+    <div class="section">
+      <h3>🌍 测试1: 城市查询API</h3>
+      <p>端点: <code>/geo/v2/city/lookup</code></p>
+      <label>搜索关键词:</label>
+      <input type="text" id="cityQuery" value="beij" placeholder="城市名称">
+      <br>
+      <button onclick="testCityLookup()">测试城市查询</button>
+      <div id="cityResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+      <h3>🌤️ 测试2: 实时天气API</h3>
+      <p>端点: <code>/v7/weather/now</code></p>
+      <label>城市ID:</label>
+      <input type="text" id="locationId" value="101010100" placeholder="城市ID">
+      <br>
+      <button onclick="testWeatherNow()">测试实时天气</button>
+      <div id="weatherNowResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+      <h3>📅 测试3: 3天预报API</h3>
+      <p>端点: <code>/v7/weather/3d</code></p>
+      <button onclick="testWeather3d()">测试3天预报</button>
+      <div id="weather3dResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+      <h3>🔄 测试4: 多种认证方式对比</h3>
+      <button onclick="testAuthMethods()">对比认证方式</button>
+      <div id="authTestResult" class="result" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script>
+    // 获取API配置
+    function getApiConfig() {
+      return {
+        host: document.getElementById('apiHost').value.trim(),
+        token: document.getElementById('bearerToken').value.trim()
+      };
+    }
+
+    // 通用API请求函数
+    async function makeRequest(endpoint, params = {}, resultId, description) {
+      const result = document.getElementById(resultId);
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = `🔄 ${description}...`;
+
+      const config = getApiConfig();
+      const queryString = new URLSearchParams(params).toString();
+      const url = `https://${config.host}${endpoint}${queryString ? '?' + queryString : ''}`;
+
+      console.log(`测试 ${description}:`, url);
+
+      try {
+        const headers = {
+          'Accept': 'application/json',
+          'Accept-Encoding': 'gzip, deflate',
+          'Authorization': `Bearer ${config.token}`,
+          'User-Agent': 'WeatherApp-DocTest/1.0'
+        };
+
+        console.log('请求头:', headers);
+
+        const startTime = Date.now();
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: headers
+        });
+        const duration = Date.now() - startTime;
+
+        console.log(`响应状态: ${response.status}, 耗时: ${duration}ms`);
+        console.log('响应头:', Object.fromEntries(response.headers.entries()));
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const responseText = await response.text();
+        console.log('响应文本长度:', responseText.length);
+
+        let data;
+        try {
+          data = JSON.parse(responseText);
+        } catch (parseError) {
+          throw new Error(`JSON解析失败: ${parseError.message}\n响应内容: ${responseText.substring(0, 200)}...`);
+        }
+
+        console.log('解析后数据:', data);
+
+        if (data.code === '200') {
+          result.className = 'result success';
+          result.textContent = `✅ ${description} 成功！
+
+请求信息:
+- URL: ${url}
+- 耗时: ${duration}ms
+- HTTP状态: ${response.status}
+- API状态: ${data.code}
+
+响应数据:
+${JSON.stringify(data, null, 2)}`;
+        } else {
+          result.className = 'result error';
+          result.textContent = `❌ API返回错误: ${data.code}
+
+完整响应:
+${JSON.stringify(data, null, 2)}`;
+        }
+
+        return { success: true, data, duration };
+
+      } catch (error) {
+        console.error(`${description} 失败:`, error);
+
+        result.className = 'result error';
+        result.textContent = `❌ ${description} 失败
+
+错误: ${error.message}
+请求URL: ${url}
+
+可能的原因:
+1. 网络连接问题
+2. API Host配置错误
+3. 认证Token无效
+4. 端点路径错误`;
+
+        return { success: false, error: error.message };
+      }
+    }
+
+    // 测试城市查询
+    async function testCityLookup() {
+      const query = document.getElementById('cityQuery').value.trim() || 'beij';
+      await makeRequest('/geo/v2/city/lookup', { location: query }, 'cityResult', '城市查询');
+    }
+
+    // 测试实时天气
+    async function testWeatherNow() {
+      const locationId = document.getElementById('locationId').value.trim() || '101010100';
+      await makeRequest('/v7/weather/now', { location: locationId }, 'weatherNowResult', '实时天气');
+    }
+
+    // 测试3天预报
+    async function testWeather3d() {
+      const locationId = document.getElementById('locationId').value.trim() || '101010100';
+      await makeRequest('/v7/weather/3d', { location: locationId }, 'weather3dResult', '3天预报');
+    }
+
+    // 测试多种认证方式
+    async function testAuthMethods() {
+      const result = document.getElementById('authTestResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 测试多种认证方式...';
+
+      const config = getApiConfig();
+      const url = `https://${config.host}/v7/weather/now?location=101010100`;
+      const results = [];
+
+      // 方式1: Bearer Token (官方文档格式)
+      try {
+        const response1 = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${config.token}`,
+            'Accept': 'application/json'
+          }
+        });
+        const data1 = await response1.json();
+        results.push(`✅ Bearer Token: ${data1.code === '200' ? '成功' : '失败 - ' + data1.code}`);
+      } catch (error) {
+        results.push(`❌ Bearer Token: ${error.message}`);
+      }
+
+      // 方式2: X-QW-Api-Key Header
+      try {
+        const response2 = await fetch(url, {
+          headers: {
+            'X-QW-Api-Key': config.token,
+            'Accept': 'application/json'
+          }
+        });
+        const data2 = await response2.json();
+        results.push(`✅ X-QW-Api-Key: ${data2.code === '200' ? '成功' : '失败 - ' + data2.code}`);
+      } catch (error) {
+        results.push(`❌ X-QW-Api-Key: ${error.message}`);
+      }
+
+      // 方式3: URL参数
+      try {
+        const urlWithKey = url + '&key=' + config.token;
+        const response3 = await fetch(urlWithKey);
+        const data3 = await response3.json();
+        results.push(`✅ URL参数: ${data3.code === '200' ? '成功' : '失败 - ' + data3.code}`);
+      } catch (error) {
+        results.push(`❌ URL参数: ${error.message}`);
+      }
+
+      const successCount = results.filter(r => r.includes('成功')).length;
+
+      result.className = successCount > 0 ? 'result success' : 'result error';
+      result.textContent = `📊 认证方式测试完成
+
+成功方式: ${successCount}/3
+
+详细结果:
+${results.join('\n')}
+
+建议: 使用成功的认证方式进行后续开发`;
+
+      console.log('认证方式测试结果:', results);
+    }
+
+    // 页面加载时的初始化
+    window.addEventListener('load', () => {
+      console.log('严格按文档测试页面加载完成');
+    });
+  </script>
+</body>
+</html>

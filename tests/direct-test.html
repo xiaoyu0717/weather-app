@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>直连测试 - 无CORS代理</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #4F96FF; }
+    button { background: #28a745; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px; }
+    button:hover { background: #218838; }
+    .result { margin: 20px 0; padding: 15px; border-radius: 8px; font-family: Monaco, monospace; font-size: 14px; white-space: pre-wrap; max-height: 500px; overflow-y: auto; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔗 直连测试 - 不使用CORS代理</h1>
+    
+    <p>让我们直接测试和风天气API，看看是否真的需要CORS代理。</p>
+    
+    <button onclick="testDirect()">🚀 直接调用API</button>
+    <button onclick="testWithHeaders()">📋 带认证头调用</button>
+    <button onclick="testMultiple()">🔄 测试多个端点</button>
+    
+    <div id="testResult" class="result" style="display: none;"></div>
+  </div>
+
+  <script>
+    const API_KEY = 'b70615025fe4493aab6a837f1c4c86d5';
+    const BASE_URL = 'https://devapi.qweather.com/v7';
+    
+    // 直接调用API（无代理，无额外头部）
+    async function testDirect() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 直接调用和风天气API（无CORS代理）...';
+
+      try {
+        const url = `${BASE_URL}/weather/now?location=101010100&key=${API_KEY}`;
+        console.log('直接请求URL:', url);
+
+        const startTime = Date.now();
+        const response = await fetch(url);
+        const duration = Date.now() - startTime;
+
+        console.log('响应状态:', response.status);
+        console.log('响应头:', [...response.headers.entries()]);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('响应数据:', data);
+
+        if (data.code === '200') {
+          result.className = 'result success';
+          result.textContent = `✅ 直连成功！CORS不是问题！
+
+响应时间: ${duration}ms
+HTTP状态: ${response.status}
+API状态码: ${data.code}
+
+北京实时天气:
+- 温度: ${data.now.temp}°C
+- 天气: ${data.now.text}
+- 湿度: ${data.now.humidity}%
+- 风向: ${data.now.windDir}
+- 风速: ${data.now.windSpeed} km/h
+
+✅ 结论: 和风天气API支持跨域请求，不需要CORS代理！`;
+        } else {
+          result.className = 'result error';
+          result.textContent = `❌ API返回错误: ${data.code}
+
+完整响应:
+${JSON.stringify(data, null, 2)}`;
+        }
+
+      } catch (error) {
+        console.error('直连测试失败:', error);
+        
+        result.className = 'result error';
+        result.textContent = `❌ 直连失败: ${error.message}
+
+这可能是因为:
+1. 网络连接问题
+2. API服务器问题  
+3. API密钥问题
+4. 真的有CORS限制
+
+让我们试试带认证头的方式...`;
+      }
+    }
+
+    // 带认证头调用
+    async function testWithHeaders() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 使用官方推荐的认证头调用...';
+
+      try {
+        const url = `${BASE_URL}/weather/now?location=101010100&key=${API_KEY}`;
+        const headers = {
+          'Accept': 'application/json',
+          'Accept-Encoding': 'gzip, deflate',
+          'X-QW-Api-Key': API_KEY,
+          'User-Agent': 'WeatherApp/1.0'
+        };
+
+        console.log('请求头:', headers);
+
+        const startTime = Date.now();
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: headers
+        });
+        const duration = Date.now() - startTime;
+
+        console.log('响应状态:', response.status);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('响应数据:', data);
+
+        if (data.code === '200') {
+          result.className = 'result success';
+          result.textContent = `✅ 带认证头调用成功！
+
+响应时间: ${duration}ms
+使用认证头: X-QW-Api-Key
+API状态码: ${data.code}
+
+北京实时天气:
+- 温度: ${data.now.temp}°C
+- 天气: ${data.now.text}
+- 观测时间: ${data.now.obsTime}
+- 更新时间: ${data.updateTime}
+
+✅ 结论: 和风天气API完全支持直接调用！`;
+        } else {
+          result.className = 'result error';
+          result.textContent = `❌ API错误: ${data.code}
+
+${JSON.stringify(data, null, 2)}`;
+        }
+
+      } catch (error) {
+        console.error('认证头测试失败:', error);
+        
+        result.className = 'result error';
+        result.textContent = `❌ 认证头调用失败: ${error.message}
+
+这说明可能确实有CORS限制或其他问题。`;
+      }
+    }
+
+    // 测试多个端点
+    async function testMultiple() {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '🔄 测试多个API端点...';
+
+      const endpoints = [
+        { name: '实时天气', path: '/weather/now' },
+        { name: '3天预报', path: '/weather/3d' },
+        { name: '空气质量', path: '/air/now' }
+      ];
+
+      const results = [];
+      const startTime = Date.now();
+
+      for (const endpoint of endpoints) {
+        try {
+          const url = `${BASE_URL}${endpoint.path}?location=101010100&key=${API_KEY}`;
+          
+          const response = await fetch(url);
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.code === '200') {
+              results.push(`✅ ${endpoint.name}: 成功`);
+            } else {
+              results.push(`❌ ${endpoint.name}: API错误 ${data.code}`);
+            }
+          } else {
+            results.push(`❌ ${endpoint.name}: HTTP ${response.status}`);
+          }
+        } catch (error) {
+          results.push(`❌ ${endpoint.name}: ${error.message}`);
+        }
+      }
+
+      const duration = Date.now() - startTime;
+      const successCount = results.filter(r => r.includes('✅')).length;
+
+      result.className = successCount > 0 ? 'result success' : 'result error';
+      result.textContent = `📊 多端点测试完成
+
+总耗时: ${duration}ms
+成功率: ${successCount}/${endpoints.length}
+
+结果:
+${results.join('\n')}
+
+${successCount > 0 ? 
+  '✅ 部分或全部端点可以直接调用！' : 
+  '❌ 所有端点都失败了，可能确实需要特殊处理'}`;
+
+      console.log('多端点测试结果:', results);
+    }
+
+    // 页面加载时的说明
+    window.addEventListener('load', () => {
+      console.log('直连测试页面已加载');
+      console.log('API配置:', { BASE_URL, API_KEY: API_KEY.substring(0, 8) + '...' });
+    });
+  </script>
+</body>
+</html>

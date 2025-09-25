@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>官方标准API测试</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #4F96FF; }
+    .config-section { background: #e3f2fd; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .test-section { margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; }
+    .result { margin: 10px 0; padding: 15px; border-radius: 6px; font-family: Monaco, Consolas, monospace; font-size: 12px; white-space: pre-wrap; overflow-x: auto; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    button { background: #4F96FF; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin: 5px; font-size: 14px; }
+    button:hover { background: #3A7BD5; }
+    button.secondary { background: #6c757d; }
+    button.secondary:hover { background: #545b62; }
+    .toggle { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+    .switch { position: relative; width: 60px; height: 30px; background: #ccc; border-radius: 15px; cursor: pointer; }
+    .switch.on { background: #4F96FF; }
+    .switch::before { content: ''; position: absolute; width: 26px; height: 26px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: 0.3s; }
+    .switch.on::before { transform: translateX(30px); }
+    .code-block { background: #2d3748; color: #e2e8f0; padding: 15px; border-radius: 6px; margin: 10px 0; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🛠️ 和风天气官方标准API测试</h1>
+    
+    <div class="config-section">
+      <h3>📋 基于官方文档的配置</h3>
+      <p>参考：<a href="https://dev.qweather.com/docs/configuration/api-config/" target="_blank">和风天气API配置文档</a></p>
+      
+      <div class="warning" id="corsWarning" style="margin-bottom: 15px; padding: 12px; background: #fff3cd; color: #856404; border-radius: 6px; border: 1px solid #ffeaa7;">
+        <strong>⚠️ CORS问题检测:</strong> 检测到JSON解析错误，建议启用CORS代理模式！
+      </div>
+      
+      <div class="toggle">
+        <label>CORS代理模式:</label>
+        <div class="switch on" id="proxySwitch" onclick="toggleProxy()"></div>
+        <span id="proxyStatus">已启用</span>
+        <button onclick="autoFixCORS()" style="margin-left: 10px; padding: 5px 10px; font-size: 12px;">一键修复</button>
+      </div>
+      
+      <div class="toggle">
+        <label>头部认证模式:</label>
+        <div class="switch on" id="authSwitch" onclick="toggleAuth()"></div>
+        <span id="authStatus">已启用</span>
+      </div>
+      
+      <div id="currentConfig" class="code-block">正在加载配置...</div>
+    </div>
+
+    <div class="test-section">
+      <h3>🧪 方案1：标准认证头 + CORS代理</h3>
+      <p>使用官方推荐的 <code>X-QW-Api-Key</code> 认证头，通过CORS代理转发</p>
+      <button onclick="testStandardAuth()">测试标准认证</button>
+      <div id="standardResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>⚡ 方案2：URL参数认证 + 直连</h3>
+      <p>直接在URL中传递key参数（绕过CORS问题）</p>
+      <button onclick="testUrlAuth()">测试URL认证</button>
+      <div id="urlResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>🔄 方案3：完整官方格式测试</h3>
+      <p>完全按照官方文档格式发送请求</p>
+      <button onclick="testOfficialFormat()">测试官方格式</button>
+      <div id="officialResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>📊 原始请求调试</h3>
+      <p>查看实际发送的HTTP请求详情</p>
+      <button onclick="debugRawRequest()">调试原始请求</button>
+      <div id="debugResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>🔍 API端点验证</h3>
+      <p>验证不同API端点的可用性</p>
+      <button onclick="testEndpoints()">测试所有端点</button>
+      <div id="endpointResult" class="result" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script src="cities.js"></script>
+  <script src="weather-api.js"></script>
+  
+  <script>
+    // 切换代理模式
+    function toggleProxy() {
+      const currentState = weatherAPI.qweatherConfig.useProxy;
+      weatherAPI.toggleProxy(!currentState);
+      updateSwitchState('proxySwitch', 'proxyStatus', !currentState, '代理模式');
+      updateConfig();
+    }
+
+    // 切换认证模式
+    function toggleAuth() {
+      const currentState = weatherAPI.qweatherConfig.useHeaderAuth;
+      weatherAPI.toggleHeaderAuth(!currentState);
+      updateSwitchState('authSwitch', 'authStatus', !currentState, '头部认证');
+      updateConfig();
+    }
+
+    // 更新开关状态
+    function updateSwitchState(switchId, statusId, enabled, label) {
+      const switchEl = document.getElementById(switchId);
+      const statusEl = document.getElementById(statusId);
+      
+      switchEl.className = enabled ? 'switch on' : 'switch';
+      statusEl.textContent = enabled ? '已启用' : '已禁用';
+    }
+
+    // 更新配置显示
+    function updateConfig() {
+      const config = document.getElementById('currentConfig');
+      config.textContent = JSON.stringify(weatherAPI.qweatherConfig, null, 2);
+    }
+
+    // 方案1：标准认证头 + CORS代理
+    async function testStandardAuth() {
+      const result = document.getElementById('standardResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '正在测试标准认证头...';
+
+      try {
+        // 确保启用代理和头部认证
+        weatherAPI.qweatherConfig.useProxy = true;
+        weatherAPI.qweatherConfig.useHeaderAuth = true;
+        
+        const weather = await weatherAPI.getCurrentWeather('101010100');
+        result.className = 'result success';
+        result.textContent = `✅ 标准认证测试成功！\n\n配置信息:\n- 代理模式: 启用\n- 认证方式: X-QW-Api-Key 头部\n- API端点: ${weatherAPI.qweatherConfig.baseUrl}\n\n天气数据:\n${JSON.stringify(weather, null, 2)}`;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 标准认证测试失败\n\n错误: ${error.message}\n\n可能原因:\n1. CORS代理服务异常\n2. API Key无效\n3. 请求格式问题`;
+      }
+    }
+
+    // 方案2：URL参数认证
+    async function testUrlAuth() {
+      const result = document.getElementById('urlResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '正在测试URL参数认证...';
+
+      try {
+        // 临时禁用代理，直接连接
+        const originalProxy = weatherAPI.qweatherConfig.useProxy;
+        weatherAPI.qweatherConfig.useProxy = false;
+        weatherAPI.qweatherConfig.useHeaderAuth = false;
+        
+        const weather = await weatherAPI.getCurrentWeather('101010100');
+        result.className = 'result success';
+        result.textContent = `✅ URL参数认证测试成功！\n\n配置信息:\n- 代理模式: 禁用\n- 认证方式: URL参数\n- 直连端点: ${weatherAPI.qweatherConfig.baseUrl}\n\n天气数据:\n${JSON.stringify(weather, null, 2)}`;
+        
+        // 恢复原设置
+        weatherAPI.qweatherConfig.useProxy = originalProxy;
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ URL参数认证测试失败\n\n错误: ${error.message}\n\n这通常表明:\n1. CORS限制阻止直连\n2. 需要使用代理或服务器端调用`;
+        
+        // 恢复原设置
+        weatherAPI.qweatherConfig.useProxy = originalProxy;
+      }
+    }
+
+    // 方案3：完整官方格式
+    async function testOfficialFormat() {
+      const result = document.getElementById('officialResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '正在按官方文档格式测试...';
+
+      try {
+        // 构建完全按官方文档的请求
+        const apiKey = weatherAPI.qweatherConfig.key;
+        const url = `${weatherAPI.qweatherConfig.baseUrl}/weather/now?location=101010100&key=${apiKey}`;
+        
+        // 官方推荐的headers
+        const headers = {
+          'Accept': 'application/json',
+          'Accept-Encoding': 'gzip, deflate',
+          'X-QW-Api-Key': apiKey,
+          'User-Agent': 'WeatherApp/1.0'
+        };
+
+        result.textContent += '\n\n发送请求:\n' + JSON.stringify({url, headers}, null, 2);
+
+        // 使用代理发送请求
+        const proxyUrl = weatherAPI.qweatherConfig.proxyUrl + encodeURIComponent(url);
+        const response = await fetch(proxyUrl);
+        const data = await response.json();
+        
+        if (data.contents) {
+          const weatherData = JSON.parse(data.contents);
+          if (weatherData.code === '200') {
+            result.className = 'result success';
+            result.textContent = `✅ 官方格式测试成功！\n\n请求详情:\n${JSON.stringify({url, headers}, null, 2)}\n\n天气数据:\n${JSON.stringify(weatherData, null, 2)}`;
+          } else {
+            result.className = 'result error';
+            result.textContent = `❌ API返回错误: ${weatherData.code}\n\n完整响应:\n${JSON.stringify(weatherData, null, 2)}`;
+          }
+        } else {
+          result.className = 'result error';
+          result.textContent = `❌ 代理响应格式异常\n\n原始响应:\n${JSON.stringify(data, null, 2)}`;
+        }
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 官方格式测试失败\n\n错误: ${error.message}`;
+      }
+    }
+
+    // 调试原始请求
+    async function debugRawRequest() {
+      const result = document.getElementById('debugResult');
+      result.style.display = 'block';
+      result.className = 'result info';
+      result.textContent = '开始调试原始HTTP请求...';
+
+      try {
+        // 监听fetch调用
+        const originalFetch = window.fetch;
+        const requests = [];
+        
+        window.fetch = async function(...args) {
+          requests.push({
+            url: args[0],
+            options: args[1] || {},
+            timestamp: new Date().toISOString()
+          });
+          return await originalFetch.apply(this, args);
+        };
+
+        // 发送一个测试请求
+        await weatherAPI.getCurrentWeather('101010100');
+        
+        // 恢复原始fetch
+        window.fetch = originalFetch;
+        
+        result.className = 'result success';
+        result.textContent = `✅ 请求调试完成\n\n捕获到的请求:\n${JSON.stringify(requests, null, 2)}`;
+        
+      } catch (error) {
+        result.className = 'result error';
+        result.textContent = `❌ 调试失败: ${error.message}`;
+      }
+    }
+
+    // 测试所有端点
+    async function testEndpoints() {
+      const result = document.getElementById('endpointResult');
+      result.style.display = 'block';
+      result.className = 'result warning';
+      result.textContent = '正在测试API端点可用性...';
+
+      const endpoints = [
+        { name: '实时天气', path: '/weather/now?location=101010100' },
+        { name: '3天预报', path: '/weather/3d?location=101010100' },
+        { name: '7天预报', path: '/weather/7d?location=101010100' },
+        { name: '空气质量', path: '/air/now?location=101010100' }
+      ];
+
+      const results = [];
+      
+      for (const endpoint of endpoints) {
+        try {
+          const url = weatherAPI.qweatherConfig.baseUrl + endpoint.path + '&key=' + weatherAPI.qweatherConfig.key;
+          const proxyUrl = weatherAPI.qweatherConfig.proxyUrl + encodeURIComponent(url);
+          
+          const startTime = Date.now();
+          const response = await fetch(proxyUrl);
+          const duration = Date.now() - startTime;
+          const data = await response.json();
+          
+          if (data.contents) {
+            const apiData = JSON.parse(data.contents);
+            results.push(`✅ ${endpoint.name}: 成功 (${duration}ms) - 状态码: ${apiData.code}`);
+          } else {
+            results.push(`❌ ${endpoint.name}: 代理响应异常`);
+          }
+        } catch (error) {
+          results.push(`❌ ${endpoint.name}: ${error.message}`);
+        }
+      }
+
+      result.className = 'result info';
+      result.textContent = `📊 API端点测试结果:\n\n${results.join('\n')}\n\n测试基于代理模式: ${weatherAPI.qweatherConfig.useProxy ? '启用' : '禁用'}`;
+    }
+
+    // 一键修复CORS问题
+    function autoFixCORS() {
+      // 启用代理模式
+      weatherAPI.toggleProxy(true);
+      weatherAPI.toggleHeaderAuth(true);
+      
+      updateSwitchState('proxySwitch', 'proxyStatus', true, '代理模式');
+      updateSwitchState('authSwitch', 'authStatus', true, '头部认证');
+      updateConfig();
+      
+      // 隐藏警告
+      document.getElementById('corsWarning').style.display = 'none';
+      
+      alert('✅ CORS修复完成！\n\n已自动启用:\n- CORS代理模式\n- 头部认证模式\n\n现在可以重新测试API了。');
+    }
+
+    // 页面初始化
+    window.addEventListener('load', () => {
+      updateConfig();
+      
+      // 设置初始开关状态
+      updateSwitchState('proxySwitch', 'proxyStatus', weatherAPI.qweatherConfig.useProxy, '代理模式');
+      updateSwitchState('authSwitch', 'authStatus', weatherAPI.qweatherConfig.useHeaderAuth, '头部认证');
+      
+      // 如果代理模式被禁用，显示警告
+      if (!weatherAPI.qweatherConfig.useProxy) {
+        document.getElementById('corsWarning').style.display = 'block';
+      } else {
+        document.getElementById('corsWarning').style.display = 'none';
+      }
+      
+      console.log('和风天气API配置:', weatherAPI.qweatherConfig);
+    });
+  </script>
+</body>
+</html>

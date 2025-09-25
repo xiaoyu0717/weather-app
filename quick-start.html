@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快速配置 - 中国天气查询</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+    h1 { color: #4F96FF; margin-bottom: 30px; }
+    h2 { color: #2D3748; margin-top: 30px; }
+    .step { margin: 20px 0; padding: 20px; background: #f7fafc; border-radius: 12px; border-left: 4px solid #4F96FF; }
+    .step h3 { margin: 0 0 10px 0; color: #2D3748; }
+    .code { background: #2D3748; color: #E2E8F0; padding: 15px; border-radius: 8px; font-family: Monaco, Consolas, monospace; margin: 10px 0; overflow-x: auto; }
+    .button { background: #4F96FF; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block; margin: 10px 5px 10px 0; }
+    .button:hover { background: #3A7BD5; }
+    .warning { background: #FFF3CD; border: 1px solid #FFEAA7; color: #856404; padding: 15px; border-radius: 8px; margin: 15px 0; }
+    .success { background: #D4EDDA; border: 1px solid #C3E6CB; color: #155724; padding: 15px; border-radius: 8px; margin: 15px 0; }
+    input[type="text"] { width: 100%; padding: 12px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 16px; margin: 10px 0; }
+    input[type="text"]:focus { outline: none; border-color: #4F96FF; }
+    .test-result { padding: 15px; border-radius: 8px; margin: 15px 0; display: none; }
+    .test-success { background: #D4EDDA; border: 1px solid #C3E6CB; color: #155724; }
+    .test-error { background: #F8D7DA; border: 1px solid #F5C6CB; color: #721C24; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌤️ 中国天气查询 - 快速配置</h1>
+    
+    <div class="warning">
+      <strong>⚠️ 重要提示:</strong> 这是一个配置页面，正式使用请访问 <a href="index.html">主应用</a>
+    </div>
+
+    <h2>🔑 第一步：获取API密钥</h2>
+    <div class="step">
+      <h3>注册和风天气开发者账号</h3>
+      <p>1. 访问 <a href="https://dev.qweather.com" target="_blank">和风天气开发平台</a></p>
+      <p>2. 注册账号并登录</p>
+      <p>3. 创建新应用，选择「Web应用」类型</p>
+      <p>4. 复制获得的API Key</p>
+      <a href="https://dev.qweather.com" target="_blank" class="button">前往注册 →</a>
+    </div>
+
+    <h2>⚙️ 第二步：配置API密钥</h2>
+    <div class="step">
+      <h3>输入你的API密钥</h3>
+      <input type="text" id="apiKey" placeholder="请输入和风天气API密钥" value="b70615025fe4493aab6a837f1c4c86d5">
+      <button onclick="setApiKey()" class="button">保存配置</button>
+      <button onclick="testApiKey()" class="button">测试连接</button>
+      
+      <div id="testResult" class="test-result">
+        <span id="testMessage"></span>
+      </div>
+      
+      <div class="code" id="manualConfig" style="display: none;">
+        <div>// 如需手动配置，在浏览器控制台执行:</div>
+        <div id="configCode"></div>
+      </div>
+    </div>
+
+    <h2>🚀 第三步：开始使用</h2>
+    <div class="step">
+      <h3>启动应用</h3>
+      <p>配置完成后，点击下方按钮启动天气查询应用：</p>
+      <a href="index.html" class="button" style="font-size: 18px; padding: 15px 30px;">🌟 启动天气应用</a>
+    </div>
+
+    <h2>📋 功能预览</h2>
+    <div class="step">
+      <h3>应用特性</h3>
+      <ul>
+        <li>✅ 支持中国省会以上城市</li>
+        <li>✅ 实时天气 + 7天预报</li>
+        <li>✅ 空气质量指数(AQI)</li>
+        <li>✅ 智能搜索建议</li>
+        <li>✅ 自动缓存机制</li>
+        <li>✅ 响应式设计</li>
+        <li>✅ 现代化界面</li>
+      </ul>
+    </div>
+
+    <h2>🔧 高级配置 (可选)</h2>
+    <div class="step">
+      <h3>性能调优</h3>
+      <div class="code">
+// 调整缓存时间 (默认30分钟)
+weatherAPI.cacheExpiry = 20 * 60 * 1000;
+
+// 调整自动刷新间隔 (默认30分钟)  
+weatherApp.refreshInterval = 20 * 60 * 1000;
+      </div>
+    </div>
+
+    <h2>❓ 常见问题</h2>
+    <div class="step">
+      <h3>故障排除</h3>
+      <p><strong>Q: API调用失败怎么办？</strong></p>
+      <p>A: 检查API密钥是否正确，确认调用额度是否充足</p>
+      
+      <p><strong>Q: 搜索不到某个城市？</strong></p>
+      <p>A: 目前仅支持省会以上城市，可尝试搜索所在省份</p>
+      
+      <p><strong>Q: 页面显示异常？</strong></p>
+      <p>A: 请使用现代浏览器(Chrome 60+, Firefox 60+, Safari 12+)</p>
+    </div>
+
+    <div class="success">
+      <strong>🎉 配置完成!</strong> 现在您可以愉快地使用天气查询应用了。
+    </div>
+  </div>
+
+  <script>
+    function setApiKey() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      if (!apiKey) {
+        alert('请输入API密钥');
+        return;
+      }
+      
+      // 保存到localStorage
+      localStorage.setItem('weatherApiKey', apiKey);
+      
+      // 显示手动配置代码
+      document.getElementById('configCode').textContent = `weatherAPI.qweatherConfig.key = '${apiKey}';`;
+      document.getElementById('manualConfig').style.display = 'block';
+      
+      alert('API密钥已保存！');
+    }
+
+    async function testApiKey() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      if (!apiKey) {
+        alert('请先输入API密钥');
+        return;
+      }
+      
+      const resultDiv = document.getElementById('testResult');
+      const messageSpan = document.getElementById('testMessage');
+      
+      resultDiv.style.display = 'block';
+      messageSpan.textContent = '正在测试连接...';
+      resultDiv.className = 'test-result';
+      
+      try {
+        // 测试API调用
+        const response = await fetch(`https://devapi.qweather.com/v7/weather/now?location=101010100&key=${apiKey}`);
+        const data = await response.json();
+        
+        if (data.code === '200') {
+          messageSpan.textContent = '✅ API连接成功！密钥有效，可以正常使用。';
+          resultDiv.className = 'test-result test-success';
+        } else {
+          messageSpan.textContent = `❌ API调用失败: ${data.code} - 请检查密钥是否正确`;
+          resultDiv.className = 'test-result test-error';
+        }
+      } catch (error) {
+        messageSpan.textContent = `❌ 网络错误: ${error.message}`;
+        resultDiv.className = 'test-result test-error';
+      }
+    }
+
+    // 页面加载时检查是否已有保存的API密钥
+    window.addEventListener('load', () => {
+      const savedApiKey = localStorage.getItem('weatherApiKey');
+      if (savedApiKey) {
+        document.getElementById('apiKey').value = savedApiKey;
+      }
+    });
+  </script>
+</body>
+</html>

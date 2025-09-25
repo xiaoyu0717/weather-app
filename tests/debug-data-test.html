@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据格式测试</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; background: #f5f5f5; }
+    .container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #2ecc71; }
+    button { background: #2ecc71; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px; }
+    button:hover { background: #27ae60; }
+    .result { margin: 15px 0; padding: 15px; border-radius: 8px; font-family: Monaco, monospace; font-size: 12px; white-space: pre-wrap; max-height: 600px; overflow-y: auto; }
+    .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .info { background: #e3f2fd; color: #0277bd; border: 1px solid #90caf9; }
+  </style>
+  <script src="../weather-api.js"></script>
+  <script src="../cities.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>🐛 数据格式修复验证</h1>
+    
+    <h3>📋 修复内容</h3>
+    <div class="info result">✅ 修复项目:
+1. 添加temperature字段映射 (weather.temp)
+2. 添加condition字段映射 (weather.text) 
+3. 添加cityName字段 (cityCode反查)
+4. 城市搜索添加id字段 (cityCode映射)
+5. 城市搜索添加pinyin字段 (拼音映射)
+6. 修复城市名称获取逻辑</div>
+
+    <h3>🧪 测试修复结果</h3>
+    <button onclick="testWeatherDataStructure()">测试天气数据结构</button>
+    <button onclick="testCitySearchStructure()">测试城市搜索结构</button>
+    <button onclick="testCompleteData()">完整数据测试</button>
+
+    <div id="testResult" class="result" style="display: none;"></div>
+  </div>
+
+  <script>
+    function showResult(content, className = 'info') {
+      const result = document.getElementById('testResult');
+      result.style.display = 'block';
+      result.className = `result ${className}`;
+      result.textContent = content;
+    }
+
+    // 测试天气数据结构
+    async function testWeatherDataStructure() {
+      showResult('🔄 测试天气数据结构...', 'info');
+
+      try {
+        const weather = await window.weatherAPI.getCurrentWeather('101010100');
+        console.log('完整天气数据:', weather);
+
+        const requiredFields = ['temperature', 'condition', 'cityName', 'temp', 'text', 'humidity', 'windSpeed'];
+        const missingFields = requiredFields.filter(field => weather[field] === undefined);
+
+        if (missingFields.length === 0) {
+          showResult(`✅ 天气数据结构测试通过！
+
+完整数据字段:
+- temperature: ${weather.temperature}°C ✅
+- condition: ${weather.condition} ✅  
+- cityName: ${weather.cityName} ✅
+- temp: ${weather.temp}°C ✅
+- text: ${weather.text} ✅
+- humidity: ${weather.humidity}% ✅
+- windSpeed: ${weather.windSpeed} km/h ✅
+- updateTime: ${weather.updateTime} ✅
+
+🎉 所有必需字段都已正确返回！`, 'success');
+
+        } else {
+          showResult(`⚠️ 数据结构存在问题
+
+缺失字段: ${missingFields.join(', ')}
+
+完整数据:
+${JSON.stringify(weather, null, 2)}`, 'error');
+        }
+
+      } catch (error) {
+        console.error('天气数据测试失败:', error);
+        showResult(`❌ 天气数据测试失败: ${error.message}`, 'error');
+      }
+    }
+
+    // 测试城市搜索结构
+    function testCitySearchStructure() {
+      showResult('🔄 测试城市搜索数据结构...', 'info');
+
+      try {
+        const cities = searchCities('北京');
+        console.log('城市搜索结果:', cities);
+
+        if (cities && cities.length > 0) {
+          const city = cities[0];
+          const requiredFields = ['name', 'id', 'pinyin', 'cityCode', 'province'];
+          const missingFields = requiredFields.filter(field => city[field] === undefined);
+
+          if (missingFields.length === 0) {
+            showResult(`✅ 城市搜索数据结构测试通过！
+
+第一个结果数据:
+- name: ${city.name} ✅
+- id: ${city.id} ✅
+- pinyin: ${city.pinyin} ✅
+- cityCode: ${city.cityCode} ✅
+- province: ${city.province} ✅
+- lat: ${city.lat} ✅
+- lng: ${city.lng} ✅
+
+找到城市数量: ${cities.length}
+
+🎉 城市数据结构完整！`, 'success');
+
+          } else {
+            showResult(`⚠️ 城市数据结构存在问题
+
+缺失字段: ${missingFields.join(', ')}
+
+完整城市数据:
+${JSON.stringify(city, null, 2)}`, 'error');
+          }
+        } else {
+          showResult('❌ 城市搜索未返回结果', 'error');
+        }
+
+      } catch (error) {
+        console.error('城市搜索测试失败:', error);
+        showResult(`❌ 城市搜索测试失败: ${error.message}`, 'error');
+      }
+    }
+
+    // 完整数据测试
+    async function testCompleteData() {
+      showResult('🔄 完整数据流程测试...', 'info');
+
+      try {
+        // 1. 搜索城市
+        const cities = searchCities('上海');
+        const shanghai = cities.find(city => city.name === '上海');
+        
+        if (!shanghai) {
+          throw new Error('未找到上海城市数据');
+        }
+
+        // 2. 获取天气
+        const weather = await window.weatherAPI.getCurrentWeather(shanghai.id || shanghai.cityCode);
+        
+        // 3. 获取预报
+        const forecast = await window.weatherAPI.getWeatherForecast(shanghai.id || shanghai.cityCode);
+
+        const testResults = {
+          citySearch: {
+            success: true,
+            data: {
+              name: shanghai.name,
+              id: shanghai.id,
+              pinyin: shanghai.pinyin
+            }
+          },
+          weatherCurrent: {
+            success: weather.temperature !== undefined && weather.condition !== undefined,
+            data: {
+              temperature: weather.temperature,
+              condition: weather.condition,
+              cityName: weather.cityName
+            }
+          },
+          weatherForecast: {
+            success: Array.isArray(forecast) && forecast.length > 0,
+            data: {
+              days: forecast.length,
+              firstDay: forecast[0] ? {
+                date: forecast[0].fxDate,
+                tempMax: forecast[0].tempMax,
+                tempMin: forecast[0].tempMin
+              } : null
+            }
+          }
+        };
+
+        const allSuccess = Object.values(testResults).every(test => test.success);
+
+        showResult(`📊 完整数据流程测试结果
+
+城市搜索: ${testResults.citySearch.success ? '✅' : '❌'}
+实时天气: ${testResults.weatherCurrent.success ? '✅' : '❌'}  
+天气预报: ${testResults.weatherForecast.success ? '✅' : '❌'}
+
+详细数据:
+${JSON.stringify(testResults, null, 2)}
+
+${allSuccess ? 
+  '🎉 所有数据流程都正常工作！主应用现在应该完全可用！' : 
+  '⚠️ 部分功能存在问题，需要进一步检查'}`, allSuccess ? 'success' : 'error');
+
+      } catch (error) {
+        console.error('完整测试失败:', error);
+        showResult(`❌ 完整数据测试失败: ${error.message}`, 'error');
+      }
+    }
+
+    // 页面加载检查
+    window.addEventListener('load', () => {
+      console.log('数据格式测试页面加载完成');
+      console.log('WeatherAPI:', window.weatherAPI);
+      console.log('searchCities function:', typeof searchCities);
+    });
+  </script>
+</body>
+</html>
